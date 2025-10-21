@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Robotics ER Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2962FF, #1E88E5);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .input-section {
+            space-y: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #e0e7ff;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            background: #f8faff;
+        }
+
+        .upload-area:hover {
+            border-color: #2962FF;
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #2962FF;
+            background: #e3f2fd;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #2962FF;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #2962FF;
+            box-shadow: 0 0 0 3px rgba(41, 98, 255, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .task-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .task-option {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .task-option:hover {
+            border-color: #2962FF;
+            background: #f0f4ff;
+        }
+
+        .task-option.selected {
+            border-color: #2962FF;
+            background: #2962FF;
+            color: white;
+        }
+
+        /* 输入模式选择器样式 */
+        .input-mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .mode-option {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .mode-option:hover {
+            border-color: #2962FF;
+            background: #f0f4ff;
+        }
+
+        .mode-option.selected {
+            border-color: #2962FF;
+            background: #2962FF;
+            color: white;
+        }
+
+        /* 视频流区域样式 */
+        .video-area {
+            border: 3px solid #e0e7ff;
+            border-radius: 12px;
+            padding: 20px;
+            background: #f8faff;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #videoStream {
+            width: 100%;
+            height: auto;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .video-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            background: white;
+            color: #374151;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-btn:hover {
+            border-color: #2962FF;
+            background: #f0f4ff;
+        }
+
+        .control-btn.primary {
+            background: #2962FF;
+            color: white;
+            border-color: #2962FF;
+        }
+
+        .control-btn.primary:hover {
+            background: #1E88E5;
+        }
+
+        .control-btn:disabled {
+            background: #f3f4f6;
+            color: #9ca3af;
+            border-color: #e5e7eb;
+            cursor: not-allowed;
+        }
+
+        .video-settings {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .video-settings label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        #intervalSlider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        #intervalSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2962FF;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        #intervalSlider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2962FF;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(45deg, #2962FF, #1E88E5);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(41, 98, 255, 0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading-spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            background: #f8faff;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 500px;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .result-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .result-content {
+            position: relative;
+            min-height: 400px;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: #94a3b8;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-text {
+            font-size: 1.1rem;
+        }
+
+        .result-image-container {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+        }
+
+        .result-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .annotation-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .annotation-point {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #2962FF;
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px rgba(41, 98, 255, 0.6);
+            animation: pointAppear 0.6s ease-out;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .annotation-point:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            background-color: #FF4081;
+            box-shadow: 0 0 40px rgba(255, 64, 129, 0.6);
+        }
+
+        @keyframes pointAppear {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .annotation-label {
+            position: absolute;
+            background-color: #2962FF;
+            color: white;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transform: translate(15px, -15px);
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .annotation-label:hover {
+            background-color: #FF4081;
+        }
+
+        .json-output {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin-top: 20px;
+            white-space: pre-wrap;
+        }
+
+        .error-message {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #dc2626;
+            margin-top: 20px;
+        }
+
+        .success-message {
+            background: #f0fdf4;
+            color: #16a34a;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #16a34a;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .task-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Gemini Robotics ER</h1>
+            <p>Advanced Computer Vision for Robotics Applications</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <!-- 输入模式选择 -->
+                <div class="form-group">
+                    <label class="form-label">输入模式</label>
+                    <div class="input-mode-selector">
+                        <div class="mode-option selected" data-mode="image" onclick="selectInputMode(this, 'image')">
+                            📸 图片上传
+                        </div>
+                        <div class="mode-option" data-mode="video" onclick="selectInputMode(this, 'video')">
+                            🎥 实时视频
+                        </div>
+                        <div class="mode-option" data-mode="gcs" onclick="selectInputMode(this, 'gcs')">
+                            ☁️ GCS视频
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 图片上传区域 -->
+                <div class="upload-area" id="imageUploadArea" onclick="document.getElementById('imageInput').click()" 
+                     ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">点击或拖拽上传图片</div>
+                    <div class="upload-subtext">支持 JPG, PNG, GIF 格式</div>
+                    <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+                </div>
+
+                <!-- 视频流区域 -->
+                <div class="video-area" id="videoArea" style="display: none;">
+                    <div class="video-container">
+                        <video id="videoStream" autoplay muted playsinline></video>
+                        <canvas id="captureCanvas" style="display: none;"></canvas>
+                    </div>
+                    <div class="video-controls">
+                        <button id="startVideoBtn" class="control-btn primary" onclick="startVideo()">
+                            🎥 启动摄像头
+                        </button>
+                        <button id="stopVideoBtn" class="control-btn" onclick="stopVideo()" style="display: none;">
+                            ⏹️ 停止摄像头
+                        </button>
+                        <button id="startAnalysisBtn" class="control-btn" onclick="startRealTimeAnalysis()" style="display: none;">
+                            ⚡ 开始实时分析
+                        </button>
+                        <button id="stopAnalysisBtn" class="control-btn" onclick="stopRealTimeAnalysis()" style="display: none;">
+                            ⏸️ 停止分析
+                        </button>
+                    </div>
+                    <div class="video-settings">
+                        <label>分析间隔: <span id="intervalDisplay">2</span>秒</label>
+                        <input type="range" id="intervalSlider" min="0.5" max="5" step="0.5" value="2" onchange="updateInterval()">
+                    </div>
+                </div>
+
+                <!-- GCS视频区域 -->
+                <div class="video-area" id="gcsArea" style="display: none;">
+                    <div class="gcs-config">
+                        <h4 style="margin-bottom: 15px; color: #374151;">☁️ Google Cloud Storage 配置</h4>
+                        
+                        <!-- 配置状态显示 -->
+                        <div id="gcsConfigStatus" style="margin-bottom: 15px; padding: 10px; border-radius: 6px; background: #f3f4f6; border-left: 4px solid #6b7280;">
+                            <small style="color: #6b7280;">加载配置中...</small>
+                        </div>
+                        
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label class="form-label" for="gcsBucket">存储桶名称</label>
+                            <input 
+                                type="text" 
+                                id="gcsBucket" 
+                                class="form-input" 
+                                placeholder="例如: my-robotics-bucket"
+                            >
+                        </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label class="form-label" for="gcsVideoPath">视频文件路径</label>
+                            <input 
+                                type="text" 
+                                id="gcsVideoPath" 
+                                class="form-input" 
+                                placeholder="例如: videos/robot_demo.mp4"
+                            >
+                        </div>
+                        <div class="form-group" style="margin-bottom: 15px;">
+                            <label class="form-label" for="gcsCredentials">服务账号密钥 (JSON)</label>
+                            <textarea 
+                                id="gcsCredentials" 
+                                class="form-textarea" 
+                                rows="4"
+                                placeholder="粘贴您的GCS服务账号JSON密钥内容（留空使用已保存的配置）"
+                                style="min-height: 100px; font-family: monospace; font-size: 0.9rem;"
+                            ></textarea>
+                        </div>
+                        
+                        <!-- 配置管理按钮 -->
+                        <div class="config-controls" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button id="saveGcsConfigBtn" class="control-btn" onclick="saveGcsConfig()">
+                                💾 保存配置
+                            </button>
+                            <button id="loadGcsConfigBtn" class="control-btn" onclick="loadGcsConfig()">
+                                📂 重新加载配置
+                            </button>
+                            <button id="clearGcsConfigBtn" class="control-btn" onclick="clearGcsConfig()">
+                                🗑️ 清空输入
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="video-container">
+                        <video id="gcsVideoStream" controls muted playsinline></video>
+                        <canvas id="gcsCanvas" style="display: none;"></canvas>
+                    </div>
+                    
+                    <div class="video-controls">
+                        <button id="loadGcsVideoBtn" class="control-btn primary" onclick="loadGcsVideo()">
+                            ☁️ 加载GCS视频
+                        </button>
+                        <button id="startGcsAnalysisBtn" class="control-btn" onclick="startGcsAnalysis()" style="display: none;">
+                            ⚡ 开始分析
+                        </button>
+                        <button id="stopGcsAnalysisBtn" class="control-btn" onclick="stopGcsAnalysis()" style="display: none;">
+                            ⏸️ 停止分析
+                        </button>
+                    </div>
+                    
+                    <div class="video-settings">
+                        <label>分析间隔: <span id="gcsIntervalDisplay">2</span>秒</label>
+                        <input type="range" id="gcsIntervalSlider" min="1" max="10" step="1" value="2" onchange="updateGcsInterval()">
+                    </div>
+                </div>
+
+                <div class="preview-container" id="previewContainer" style="display: none;">
+                    <img id="previewImage" class="preview-image" alt="预览图片">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">任务类型</label>
+                    <div class="task-selector">
+                        <div class="task-option selected" data-task="pointing" onclick="selectTask(this, 'pointing')">
+                            🎯 物体指向
+                        </div>
+                        <div class="task-option" data-task="detection" onclick="selectTask(this, 'detection')">
+                            📦 物体检测
+                        </div>
+                        <div class="task-option" data-task="trajectory" onclick="selectTask(this, 'trajectory')">
+                            📍 轨迹规划
+                        </div>
+                        <div class="task-option" data-task="segmentation" onclick="selectTask(this, 'segmentation')">
+                            ✂️ 图像分割
+                        </div>
+                        <div class="task-option" data-task="description" onclick="selectTask(this, 'description')">
+                            📝 文字描述
+                        </div>
+                        <div class="task-option" data-task="video_summary" onclick="selectTask(this, 'video_summary')">
+                            🎬 视频总结
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="promptInput">提示词</label>
+                    <textarea 
+                        id="promptInput" 
+                        class="form-textarea" 
+                        placeholder="输入您的提示词，例如：'Point to all fruits in the image'"
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="modelSelect">模型选择</label>
+                    <select id="modelSelect" class="form-input">
+                        <option value="gemini-robotics-er">Gemini Robotics ER (默认)</option>
+                        <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                        <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                        <option value="gemini-2.5-lite">Gemini 2.5 Flash Lite</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="apiKeyInput">API Key (可选)</label>
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        class="form-input" 
+                        placeholder="如果需要使用自己的API Key，请在此输入"
+                    >
+                </div>
+
+                <button class="submit-btn" onclick="processImage()" id="submitBtn">
+                    <span class="loading-spinner" id="loadingSpinner"></span>
+                    <span id="submitText">开始分析</span>
+                </button>
+            </div>
+
+            <div class="result-section">
+                <div class="result-header">
+                    <div class="result-title">📊 分析结果</div>
+                </div>
+                <div class="result-content" id="resultContent">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <div class="empty-state-text">上传图片并开始分析</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentImage = null;
+        let currentTask = 'pointing';
+
+        // 预定义的提示词模板
+        const promptTemplates = {
+            pointing: `The answer should follow the JSON format:
+    [{"point": <point>, "label": <label1>}, ...]
+
+    The points are in [y, x] format normalized to 0-1000.`,
+            detection: `If an object is present multiple times, name them according to their
+      unique characteristic (colors, size, position, unique characteristics,
+      etc..).
+      The format should be as follows:
+      [{"box_2d": [ymin, xmin, ymax, xmax], "label": <label for the object>}]
+      normalized to 0-1000. The values in box_2d must only be integers.`,
+            trajectory: `The points should be labeled by order of the trajectory, from '0' (start
+    point at left hand) to <n> (final point).
+
+    The answer should follow the JSON format:
+    [{"point": <point>, "label": <label1>}, ...]
+
+    The points are in [y, x] format normalized to 0-1000.`,
+            segmentation: `Provide the segmentation masks for the following objects in this image:
+    mango, left robot gripper finger, right robot gripper finger.
+
+    The answer should follow the JSON format:
+    [
+      {
+        "box_2d": [ymin, xmin, ymax, xmax],
+        "label": "<label for the object>",
+        "mask": "data:image/png;base64,<base64 encoded PNG mask>"
+      },
+      ...
+    ]
+
+    The box_2d coordinates should be normalized to 0-1000 and must be integers.
+    The mask should be a base64 encoded PNG image where non-zero pixels indicate
+    the mask.`,
+            description: `Please describe this image in detail. Include information about objects, colors, spatial relationships, and any other relevant details you observe.`,
+            video_summary: `Analyze this video frame and provide a comprehensive summary of the key activities, objects, and events visible. Focus on robotics-relevant information such as robot movements, object interactions, environmental changes, and task progress. Provide insights that would be useful for understanding the overall video sequence and robotics operations.`
+        };
+
+        function selectTask(element, task) {
+            // 移除其他选项的选中状态
+            document.querySelectorAll('.task-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // 添加当前选项的选中状态
+            element.classList.add('selected');
+            currentTask = task;
+            
+            // 总是更新提示词为对应任务类型的模板
+            const promptInput = document.getElementById('promptInput');
+            promptInput.value = promptTemplates[task];
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleImageFile(files[0]);
+            }
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleImageFile(file);
+            }
+        }
+
+        function handleImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentImage = e.target.result;
+                const previewContainer = document.getElementById('previewContainer');
+                const previewImage = document.getElementById('previewImage');
+                
+                previewImage.src = currentImage;
+                previewContainer.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function processImage() {
+            if (!currentImage) {
+                showError('请先上传图片');
+                return;
+            }
+
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showError('请输入提示词');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const submitText = document.getElementById('submitText');
+
+            // 显示加载状态
+            submitBtn.disabled = true;
+            loadingSpinner.style.display = 'inline-block';
+            submitText.textContent = '分析中...';
+
+            try {
+                // 模拟API调用
+                const response = await callGeminiRoboticsAPI(currentImage, prompt);
+                displayResults(response);
+            } catch (error) {
+                showError('处理图片时出错: ' + error.message);
+            } finally {
+                // 恢复按钮状态
+                submitBtn.disabled = false;
+                loadingSpinner.style.display = 'none';
+                submitText.textContent = '开始分析';
+            }
+        }
+
+        async function callGeminiRoboticsAPI(imageData, prompt) {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            const selectedModel = document.getElementById('modelSelect').value;
+            
+            const requestData = {
+                image: imageData,
+                prompt: prompt,
+                temperature: 0.5,
+                model: selectedModel
+            };
+            
+            // 如果用户提供了API Key，添加到请求中
+            if (apiKey) {
+                requestData.api_key = apiKey;
+            }
+            
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                return result;
+                
+            } catch (error) {
+                console.error('API调用错误:', error);
+                throw new Error(`API调用失败: ${error.message}`);
+            }
+        }
+
+        function displayResults(response) {
+            const resultContent = document.getElementById('resultContent');
+            
+            if (response.success) {
+                let html = ``;
+                
+                // 显示模型信息和处理时间
+                html += `
+                    <div class="success-message">
+                        <strong>使用模型:</strong> ${response.model_used || '未知模型'}
+                        <br><small>处理时间: ${response.processing_time}秒</small>
+                        ${response.mock_mode ? '<br><strong>模拟模式:</strong> ' + (response.note || '当前使用模拟数据进行演示') : ''}
+                    </div>
+                `;
+                
+                // 对于文字描述和视频总结任务，只显示图片和文字结果，不进行标注
+                if (currentTask === 'description' || currentTask === 'video_summary') {
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${currentImage}" class="result-image" id="resultImage">
+                        </div>
+                    `;
+                    
+                    // 显示原始文字响应
+                    if (response.raw_response) {
+                        html += `
+                            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #2962FF; line-height: 1.6; color: #374151;">
+                                <h4 style="margin-bottom: 10px; color: #2962FF;">📝 图像描述：</h4>
+                                ${response.raw_response.replace(/\n/g, '<br>')}
+                            </div>
+                        `;
+                    }
+                } else {
+                    // 对于其他任务类型，显示带标注的结果
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${currentImage}" class="result-image" id="resultImage">
+                            <div class="annotation-overlay" id="annotationOverlay"></div>
+                        </div>
+                    `;
+
+                    if (response.raw_response) {
+                        html += `
+                            <div class="json-output">${response.raw_response}</div>
+                        `;
+                    }
+                }
+
+                resultContent.innerHTML = html;
+
+                // 只为非文字描述和视频总结任务添加标注点
+                if (currentTask !== 'description' && currentTask !== 'video_summary' && response.data && Array.isArray(response.data)) {
+                    setTimeout(() => addAnnotations(response.data), 100);
+                }
+
+                if (response.mock_mode) {
+                    showSuccess('模拟分析完成！');
+                } else {
+                    showSuccess('分析完成！');
+                }
+            } else {
+                showError('分析失败: ' + (response.error || '未知错误'));
+            }
+        }
+
+        function addAnnotations(annotations) {
+            const resultImage = document.getElementById('resultImage');
+            const annotationOverlay = document.getElementById('annotationOverlay');
+            
+            if (!resultImage || !annotationOverlay) return;
+
+            // 等待图片加载完成
+            resultImage.onload = function() {
+                const imageRect = resultImage.getBoundingClientRect();
+                const containerRect = annotationOverlay.getBoundingClientRect();
+                
+                annotations.forEach((annotation, index) => {
+                    if (annotation.point && Array.isArray(annotation.point)) {
+                        const [y, x] = annotation.point;
+                        
+                        // 转换标准化坐标到像素坐标
+                        const pixelX = (x / 1000) * resultImage.clientWidth;
+                        const pixelY = (y / 1000) * resultImage.clientHeight;
+                        
+                        // 创建标注点
+                        const pointElement = document.createElement('div');
+                        pointElement.className = 'annotation-point';
+                        pointElement.style.left = pixelX + 'px';
+                        pointElement.style.top = pixelY + 'px';
+                        pointElement.style.animationDelay = (index * 0.1) + 's';
+                        
+                        // 创建标签
+                        if (annotation.label) {
+                            const labelElement = document.createElement('div');
+                            labelElement.className = 'annotation-label';
+                            labelElement.textContent = annotation.label;
+                            pointElement.appendChild(labelElement);
+                        }
+                        
+                        annotationOverlay.appendChild(pointElement);
+                    }
+                });
+            };
+
+            // 如果图片已经加载，直接触发onload
+            if (resultImage.complete) {
+                resultImage.onload();
+            }
+        }
+
+        function showError(message) {
+            const resultContent = document.getElementById('resultContent');
+            resultContent.innerHTML = `
+                <div class="error-message">
+                    <strong>错误:</strong> ${message}
+                </div>
+            `;
+        }
+
+        function showSuccess(message) {
+            // 可以在这里添加成功提示
+            console.log('Success:', message);
+        }
+
+        // 视频流相关变量
+        let videoStream = null;
+        let currentInputMode = 'image';
+        let analysisInterval = null;
+        let analysisIntervalTime = 2000; // 2秒
+
+        // GCS相关变量
+        let gcsAnalysisInterval = null;
+        let gcsAnalysisIntervalTime = 2000; // 2秒
+
+        // 输入模式切换
+        function selectInputMode(element, mode) {
+            // 移除其他选项的选中状态
+            document.querySelectorAll('.mode-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // 添加当前选项的选中状态
+            element.classList.add('selected');
+            currentInputMode = mode;
+            
+            // 显示/隐藏对应的区域
+            const imageUploadArea = document.getElementById('imageUploadArea');
+            const videoArea = document.getElementById('videoArea');
+            const gcsArea = document.getElementById('gcsArea');
+            const previewContainer = document.getElementById('previewContainer');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (mode === 'image') {
+                imageUploadArea.style.display = 'block';
+                videoArea.style.display = 'none';
+                gcsArea.style.display = 'none';
+                previewContainer.style.display = currentImage ? 'block' : 'none';
+                submitBtn.style.display = 'block';
+                
+                // 停止所有分析
+                stopRealTimeAnalysis();
+                stopVideo();
+                stopGcsAnalysis();
+            } else if (mode === 'video') {
+                imageUploadArea.style.display = 'none';
+                videoArea.style.display = 'block';
+                gcsArea.style.display = 'none';
+                previewContainer.style.display = 'none';
+                submitBtn.style.display = 'none';
+                
+                // 停止GCS分析
+                stopGcsAnalysis();
+            } else if (mode === 'gcs') {
+                imageUploadArea.style.display = 'none';
+                videoArea.style.display = 'none';
+                gcsArea.style.display = 'block';
+                previewContainer.style.display = 'none';
+                submitBtn.style.display = 'none';
+                
+                // 停止其他分析
+                stopRealTimeAnalysis();
+                stopVideo();
+            }
+        }
+
+        // 加载GCS视频
+        async function loadGcsVideo() {
+            const bucket = document.getElementById('gcsBucket').value.trim();
+            const videoPath = document.getElementById('gcsVideoPath').value.trim();
+            const credentials = document.getElementById('gcsCredentials').value.trim();
+            
+            if (!bucket || !videoPath) {
+                showError('请填写存储桶名称和视频文件路径');
+                return;
+            }
+            
+            try {
+                // 调用后端API获取GCS视频URL
+                const response = await fetch('/api/gcs/video', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        bucket: bucket,
+                        video_path: videoPath,
+                        credentials: credentials
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 设置视频源
+                    const videoElement = document.getElementById('gcsVideoStream');
+                    videoElement.src = result.video_url;
+                    
+                    // 更新按钮状态
+                    document.getElementById('loadGcsVideoBtn').style.display = 'none';
+                    document.getElementById('startGcsAnalysisBtn').style.display = 'inline-flex';
+                    
+                    showSuccess('GCS视频加载成功');
+                } else {
+                    showError('加载GCS视频失败: ' + result.error);
+                }
+                
+            } catch (error) {
+                console.error('加载GCS视频错误:', error);
+                showError('加载GCS视频失败: ' + error.message);
+            }
+        }
+
+        // 开始GCS视频分析
+        function startGcsAnalysis() {
+            const videoElement = document.getElementById('gcsVideoStream');
+            if (!videoElement.src) {
+                showError('请先加载GCS视频');
+                return;
+            }
+            
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showError('请输入提示词');
+                return;
+            }
+            
+            // 更新按钮状态
+            document.getElementById('startGcsAnalysisBtn').style.display = 'none';
+            document.getElementById('stopGcsAnalysisBtn').style.display = 'inline-flex';
+            
+            // 开始定时分析
+            gcsAnalysisInterval = setInterval(captureGcsFrame, gcsAnalysisIntervalTime);
+            
+            // 立即执行一次分析
+            captureGcsFrame();
+            
+            showSuccess('GCS视频分析已开始');
+        }
+
+        // 停止GCS视频分析
+        function stopGcsAnalysis() {
+            if (gcsAnalysisInterval) {
+                clearInterval(gcsAnalysisInterval);
+                gcsAnalysisInterval = null;
+                
+                // 更新按钮状态
+                document.getElementById('startGcsAnalysisBtn').style.display = 'inline-flex';
+                document.getElementById('stopGcsAnalysisBtn').style.display = 'none';
+            }
+        }
+
+        // 捕获GCS视频帧并分析
+        async function captureGcsFrame() {
+            try {
+                const videoElement = document.getElementById('gcsVideoStream');
+                const canvas = document.getElementById('gcsCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 设置canvas尺寸与视频相同
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                
+                // 将当前视频帧绘制到canvas
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                
+                // 将canvas转换为base64图像
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                
+                // 发送到API进行分析
+                const prompt = document.getElementById('promptInput').value.trim();
+                const response = await callGeminiRoboticsAPI(imageData, prompt);
+                
+                // 显示分析结果
+                displayGcsResults(response, imageData);
+                
+            } catch (error) {
+                console.error('GCS视频分析错误:', error);
+                showError('GCS视频分析失败: ' + error.message);
+            }
+        }
+
+        // 显示GCS分析结果
+        function displayGcsResults(response, imageData) {
+            const resultContent = document.getElementById('resultContent');
+            
+            if (response.success) {
+                let html = ``;
+                
+                // 显示分析信息
+                html += `
+                    <div class="success-message">
+                        <strong>☁️ GCS视频分析</strong>
+                        <br><strong>模型:</strong> ${response.model_used || '未知模型'}
+                        <br><small>处理时间: ${response.processing_time}秒 | 间隔: ${gcsAnalysisIntervalTime/1000}秒</small>
+                        ${response.mock_mode ? '<br><strong>模拟模式:</strong> ' + (response.note || '当前使用模拟数据') : ''}
+                    </div>
+                `;
+                
+                // 显示当前分析的帧
+                if (currentTask === 'description' || currentTask === 'video_summary') {
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${imageData}" class="result-image" id="resultImage">
+                        </div>
+                    `;
+                    
+                    if (response.raw_response) {
+                        const taskLabel = currentTask === 'video_summary' ? '🎬 GCS视频总结' : '📝 GCS视频描述';
+                        html += `
+                            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #2962FF; line-height: 1.6; color: #374151;">
+                                <h4 style="margin-bottom: 10px; color: #2962FF;">${taskLabel}：</h4>
+                                ${response.raw_response.replace(/\n/g, '<br>')}
+                            </div>
+                        `;
+                    }
+                } else {
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${imageData}" class="result-image" id="resultImage">
+                            <div class="annotation-overlay" id="annotationOverlay"></div>
+                        </div>
+                    `;
+
+                    if (response.raw_response) {
+                        html += `
+                            <div class="json-output">${response.raw_response}</div>
+                        `;
+                    }
+                }
+
+                resultContent.innerHTML = html;
+
+                // 为非文字描述和视频总结任务添加标注
+                if (currentTask !== 'description' && currentTask !== 'video_summary' && response.data && Array.isArray(response.data)) {
+                    setTimeout(() => addAnnotations(response.data), 100);
+                }
+            } else {
+                // 对于GCS分析的错误，不完全替换结果区域，只显示错误状态
+                const existingContent = resultContent.innerHTML;
+                const errorDiv = `
+                    <div class="error-message" style="margin-bottom: 10px;">
+                        <strong>GCS分析错误:</strong> ${response.error || '未知错误'}
+                    </div>
+                `;
+                resultContent.innerHTML = errorDiv + existingContent;
+                
+                // 5秒后移除错误信息
+                setTimeout(() => {
+                    const errorElement = resultContent.querySelector('.error-message');
+                    if (errorElement) {
+                        errorElement.remove();
+                    }
+                }, 5000);
+            }
+        }
+
+        // 更新GCS分析间隔
+        function updateGcsInterval() {
+            const slider = document.getElementById('gcsIntervalSlider');
+            const display = document.getElementById('gcsIntervalDisplay');
+            
+            gcsAnalysisIntervalTime = parseInt(slider.value) * 1000;
+            display.textContent = slider.value;
+            
+            // 如果正在进行GCS分析，重启定时器
+            if (gcsAnalysisInterval) {
+                stopGcsAnalysis();
+                startGcsAnalysis();
+            }
+        }
+
+        // 启动视频流
+        async function startVideo() {
+            try {
+                const constraints = {
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'environment' // 优先使用后置摄像头
+                    }
+                };
+                
+                videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+                const videoElement = document.getElementById('videoStream');
+                videoElement.srcObject = videoStream;
+                
+                // 更新按钮状态
+                document.getElementById('startVideoBtn').style.display = 'none';
+                document.getElementById('stopVideoBtn').style.display = 'inline-flex';
+                document.getElementById('startAnalysisBtn').style.display = 'inline-flex';
+                
+                showSuccess('摄像头已启动');
+            } catch (error) {
+                console.error('启动摄像头失败:', error);
+                showError('启动摄像头失败: ' + error.message);
+            }
+        }
+
+        // 停止视频流
+        function stopVideo() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+                
+                const videoElement = document.getElementById('videoStream');
+                videoElement.srcObject = null;
+                
+                // 更新按钮状态
+                document.getElementById('startVideoBtn').style.display = 'inline-flex';
+                document.getElementById('stopVideoBtn').style.display = 'none';
+                document.getElementById('startAnalysisBtn').style.display = 'none';
+                document.getElementById('stopAnalysisBtn').style.display = 'none';
+                
+                // 停止实时分析
+                stopRealTimeAnalysis();
+            }
+        }
+
+        // 开始实时分析
+        function startRealTimeAnalysis() {
+            if (!videoStream) {
+                showError('请先启动摄像头');
+                return;
+            }
+            
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showError('请输入提示词');
+                return;
+            }
+            
+            // 更新按钮状态
+            document.getElementById('startAnalysisBtn').style.display = 'none';
+            document.getElementById('stopAnalysisBtn').style.display = 'inline-flex';
+            
+            // 开始定时分析
+            analysisInterval = setInterval(captureAndAnalyze, analysisIntervalTime);
+            
+            // 立即执行一次分析
+            captureAndAnalyze();
+            
+            showSuccess('实时分析已开始');
+        }
+
+        // 停止实时分析
+        function stopRealTimeAnalysis() {
+            if (analysisInterval) {
+                clearInterval(analysisInterval);
+                analysisInterval = null;
+                
+                // 更新按钮状态
+                document.getElementById('startAnalysisBtn').style.display = 'inline-flex';
+                document.getElementById('stopAnalysisBtn').style.display = 'none';
+            }
+        }
+
+        // 捕获视频帧并分析
+        async function captureAndAnalyze() {
+            try {
+                const videoElement = document.getElementById('videoStream');
+                const canvas = document.getElementById('captureCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 设置canvas尺寸与视频相同
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                
+                // 将当前视频帧绘制到canvas
+                ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                
+                // 将canvas转换为base64图像
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                
+                // 发送到API进行分析
+                const prompt = document.getElementById('promptInput').value.trim();
+                const response = await callGeminiRoboticsAPI(imageData, prompt);
+                
+                // 显示分析结果
+                displayRealTimeResults(response, imageData);
+                
+            } catch (error) {
+                console.error('实时分析错误:', error);
+                showError('实时分析失败: ' + error.message);
+            }
+        }
+
+        // 显示实时分析结果
+        function displayRealTimeResults(response, imageData) {
+            const resultContent = document.getElementById('resultContent');
+            
+            if (response.success) {
+                let html = ``;
+                
+                // 显示分析信息
+                html += `
+                    <div class="success-message">
+                        <strong>🎥 实时分析</strong>
+                        <br><strong>模型:</strong> ${response.model_used || '未知模型'}
+                        <br><small>处理时间: ${response.processing_time}秒 | 间隔: ${analysisIntervalTime/1000}秒</small>
+                        ${response.mock_mode ? '<br><strong>模拟模式:</strong> ' + (response.note || '当前使用模拟数据') : ''}
+                    </div>
+                `;
+                
+                // 显示当前分析的帧
+                if (currentTask === 'description' || currentTask === 'video_summary') {
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${imageData}" class="result-image" id="resultImage">
+                        </div>
+                    `;
+                    
+                    if (response.raw_response) {
+                        const taskLabel = currentTask === 'video_summary' ? '🎬 实时视频总结' : '📝 实时描述';
+                        html += `
+                            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #2962FF; line-height: 1.6; color: #374151;">
+                                <h4 style="margin-bottom: 10px; color: #2962FF;">${taskLabel}：</h4>
+                                ${response.raw_response.replace(/\n/g, '<br>')}
+                            </div>
+                        `;
+                    }
+                } else {
+                    html += `
+                        <div class="result-image-container">
+                            <img src="${imageData}" class="result-image" id="resultImage">
+                            <div class="annotation-overlay" id="annotationOverlay"></div>
+                        </div>
+                    `;
+
+                    if (response.raw_response) {
+                        html += `
+                            <div class="json-output">${response.raw_response}</div>
+                        `;
+                    }
+                }
+
+                resultContent.innerHTML = html;
+
+                // 为非文字描述和视频总结任务添加标注
+                if (currentTask !== 'description' && currentTask !== 'video_summary' && response.data && Array.isArray(response.data)) {
+                    setTimeout(() => addAnnotations(response.data), 100);
+                }
+            } else {
+                // 对于实时分析的错误，不完全替换结果区域，只显示错误状态
+                const existingContent = resultContent.innerHTML;
+                const errorDiv = `
+                    <div class="error-message" style="margin-bottom: 10px;">
+                        <strong>分析错误:</strong> ${response.error || '未知错误'}
+                    </div>
+                `;
+                resultContent.innerHTML = errorDiv + existingContent;
+                
+                // 5秒后移除错误信息
+                setTimeout(() => {
+                    const errorElement = resultContent.querySelector('.error-message');
+                    if (errorElement) {
+                        errorElement.remove();
+                    }
+                }, 5000);
+            }
+        }
+
+        // 更新分析间隔
+        function updateInterval() {
+            const slider = document.getElementById('intervalSlider');
+            const display = document.getElementById('intervalDisplay');
+            
+            analysisIntervalTime = parseFloat(slider.value) * 1000;
+            display.textContent = slider.value;
+            
+            // 如果正在进行实时分析，重启定时器
+            if (analysisInterval) {
+                stopRealTimeAnalysis();
+                startRealTimeAnalysis();
+            }
+        }
+
+        // GCS配置管理函数
+        async function loadGcsConfig() {
+            try {
+                const response = await fetch('/api/gcs/config', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const config = result.config;
+                    
+                    // 填充表单字段
+                    document.getElementById('gcsBucket').value = config.bucket_name || '';
+                    document.getElementById('gcsVideoPath').value = config.default_video_path || '';
+                    
+                    // 更新配置状态显示
+                    const statusElement = document.getElementById('gcsConfigStatus');
+                    if (config.has_service_key) {
+                        statusElement.innerHTML = `
+                            <small style="color: #16a34a;">
+                                ✅ 已配置服务账号密钥 | 
+                                项目: ${config.project_id || '未知'} | 
+                                更新时间: ${config.last_updated ? new Date(config.last_updated).toLocaleString() : '未知'}
+                            </small>
+                        `;
+                        statusElement.style.borderColor = '#16a34a';
+                        statusElement.style.background = '#f0fdf4';
+                    } else {
+                        statusElement.innerHTML = `
+                            <small style="color: #dc2626;">
+                                ❌ 未配置服务账号密钥，请添加JSON密钥或使用已保存的配置
+                            </small>
+                        `;
+                        statusElement.style.borderColor = '#dc2626';
+                        statusElement.style.background = '#fef2f2';
+                    }
+                    
+                    console.log('GCS配置加载成功');
+                } else {
+                    throw new Error(result.error || '加载配置失败');
+                }
+                
+            } catch (error) {
+                console.error('加载GCS配置错误:', error);
+                const statusElement = document.getElementById('gcsConfigStatus');
+                statusElement.innerHTML = `
+                    <small style="color: #dc2626;">
+                        ⚠️ 加载配置失败: ${error.message}
+                    </small>
+                `;
+                statusElement.style.borderColor = '#dc2626';
+                statusElement.style.background = '#fef2f2';
+            }
+        }
+
+        async function saveGcsConfig() {
+            const bucket = document.getElementById('gcsBucket').value.trim();
+            const videoPath = document.getElementById('gcsVideoPath').value.trim();
+            const credentials = document.getElementById('gcsCredentials').value.trim();
+            
+            if (!bucket && !videoPath && !credentials) {
+                showError('请至少填写一个配置项');
+                return;
+            }
+            
+            try {
+                const requestData = {};
+                if (bucket) requestData.bucket_name = bucket;
+                if (videoPath) requestData.default_video_path = videoPath;
+                if (credentials) requestData.service_account_key = credentials;
+                
+                const response = await fetch('/api/gcs/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 清空密钥输入框（因为已保存）
+                    document.getElementById('gcsCredentials').value = '';
+                    document.getElementById('gcsCredentials').placeholder = '已保存配置，留空使用已保存的服务账号密钥';
+                    
+                    // 重新加载配置状态
+                    await loadGcsConfig();
+                    
+                    showSuccess('GCS配置保存成功！');
+                } else {
+                    showError('保存配置失败: ' + result.error);
+                }
+                
+            } catch (error) {
+                console.error('保存GCS配置错误:', error);
+                showError('保存配置失败: ' + error.message);
+            }
+        }
+
+        function clearGcsConfig() {
+            // 清空所有输入字段
+            document.getElementById('gcsBucket').value = '';
+            document.getElementById('gcsVideoPath').value = '';
+            document.getElementById('gcsCredentials').value = '';
+            document.getElementById('gcsCredentials').placeholder = '粘贴您的GCS服务账号JSON密钥内容（留空使用已保存的配置）';
+            
+            // 重置配置状态显示
+            const statusElement = document.getElementById('gcsConfigStatus');
+            statusElement.innerHTML = `
+                <small style="color: #6b7280;">
+                    📝 输入字段已清空，点击"重新加载配置"可恢复已保存的配置
+                </small>
+            `;
+            statusElement.style.borderColor = '#6b7280';
+            statusElement.style.background = '#f3f4f6';
+            
+            showSuccess('输入字段已清空');
+        }
+
+        // 显示成功消息的改进版本
+        function showSuccess(message) {
+            console.log('Success:', message);
+            
+            // 可以添加临时成功提示
+            const statusElement = document.getElementById('gcsConfigStatus');
+            if (statusElement) {
+                const originalHTML = statusElement.innerHTML;
+                const originalStyle = {
+                    borderColor: statusElement.style.borderColor,
+                    background: statusElement.style.background
+                };
+                
+                statusElement.innerHTML = `<small style="color: #16a34a;">✅ ${message}</small>`;
+                statusElement.style.borderColor = '#16a34a';
+                statusElement.style.background = '#f0fdf4';
+                
+                // 3秒后恢复原状态
+                setTimeout(() => {
+                    statusElement.innerHTML = originalHTML;
+                    statusElement.style.borderColor = originalStyle.borderColor;
+                    statusElement.style.background = originalStyle.background;
+                }, 3000);
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置默认提示词
+            document.getElementById('promptInput').value = promptTemplates.pointing;
+            
+            // 加载GCS配置
+            loadGcsConfig();
+        });
+    </script>
+</body>
+</html>

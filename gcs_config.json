@@ -1,0 +1,7 @@
+{
+  "bucket_name": "",
+  "default_video_path": "videos/",
+  "service_account_key": {},
+  "last_updated": "",
+  "note": "此文件用于存储GCS配置。请不要将包含真实密钥的文件提交到版本控制系统。"
+}
